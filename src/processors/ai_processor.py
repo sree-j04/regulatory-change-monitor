@@ -132,9 +132,17 @@ def _call_claude(prompt: str, max_tokens: int = 1500) -> Optional[dict]:
         raw = response.content[0].text.strip()
         # Strip any accidental markdown fences
         raw = raw.replace("```json", "").replace("```", "").strip()
+        # Extract just the first complete JSON object, ignoring anything after it
+        start = raw.find("{")
+        end   = raw.rfind("}") + 1
+        if start == -1 or end == 0:
+            logger.error("No JSON object found in Claude response")
+            return None
+        raw = raw[start:end]
         return json.loads(raw)
     except json.JSONDecodeError as e:
         logger.error(f"JSON parse error from Claude: {e}")
+        logger.debug(f"Raw response was: {raw}")
         return None
     except Exception as e:
         logger.error(f"Claude API error: {e}")
